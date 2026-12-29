@@ -1,0 +1,67 @@
+package hangman.model;
+
+import hangman.exceptions.InvalidInputException;
+
+import java.util.Collections;
+import java.util.LinkedHashSet;
+import java.util.Set;
+
+public class WordQuestion extends Question {
+    private final Set<Character> guessed = new LinkedHashSet<>();
+
+    public WordQuestion(String text, String answer) {
+        super(text, answer);
+        for (char c : getAnswer().toCharArray()) {
+            if (!Character.isLetter(c) && c != ' ') {
+                throw new IllegalArgumentException("Answer may contain only letters and spaces");
+            }
+        }
+    }
+
+    @Override
+    public boolean isValidInput(String input) {
+        return input != null
+                && input.trim().length() == 1
+                && Character.isLetter(input.trim().charAt(0));
+    }
+
+    @Override
+    public boolean check(String input) throws InvalidInputException {
+        if (!isValidInput(input)) {
+            throw new InvalidInputException("Please enter exactly one letter.");
+        }
+        char letter = Character.toLowerCase(input.trim().charAt(0));
+        if (!guessed.add(letter)) {   // add() returns false if already present
+            throw new InvalidInputException("You already guessed '" + letter + "'.");
+        }
+        return getAnswer().toLowerCase().indexOf(letter) >= 0;
+    }
+
+    public String getMaskedAnswer() {
+        StringBuilder sb = new StringBuilder();
+        for (char c : getAnswer().toLowerCase().toCharArray()) {
+            if (c == ' ') {
+                sb.append("  ");
+            } else if (guessed.contains(c)) {
+                sb.append(c).append(' ');
+            } else {
+                sb.append("_ ");
+            }
+        }
+        return sb.toString().trim();
+    }
+
+    @Override
+    public boolean isSolved() {
+        for (char c : getAnswer().toLowerCase().toCharArray()) {
+            if (c != ' ' && !guessed.contains(c)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    public Set<Character> getGuessedLetters() {
+        return Collections.unmodifiableSet(guessed);
+    }
+}
