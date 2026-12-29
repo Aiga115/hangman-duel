@@ -77,7 +77,6 @@ public class HumanPlayer implements Player {
         int change = points;
         if (doubleNext && points > 0) {
             change = points * 2;
-            doubleNext = false;
         }
         score = Math.max(0, score + change);
     }
@@ -90,6 +89,16 @@ public class HumanPlayer implements Player {
     @Override
     public void doubleNextPoints() {
         doubleNext = true;
+    }
+
+    @Override
+    public void endDoublePoints() {
+        doubleNext = false;
+    }
+
+    @Override
+    public void addBonus(Bonus bonus) {
+        bonuses.add(bonus);
     }
 
     @Override

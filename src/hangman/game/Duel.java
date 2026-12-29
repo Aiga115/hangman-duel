@@ -1,16 +1,23 @@
 package hangman.game;
 
+import hangman.event.CorrectAnswerEvent;
+import hangman.event.EventEngine;
+import hangman.event.QuestionSolvedEvent;
+import hangman.event.TurnStartEvent;
+import hangman.event.WrongAnswerEvent;
 import hangman.exceptions.InvalidInputException;
 import hangman.mode.ClassicMode;
 import hangman.mode.GameMode;
 import hangman.model.Question;
 import hangman.player.Player;
-import hangman.scoring.ScoringRule;
+import hangman.rule.GameContext;
+import hangman.rule.RuleBook;
 
 import java.util.ArrayDeque;
 import java.util.List;
 import java.util.Optional;
 import java.util.Queue;
+import java.util.Random;
 
 /**
  * The rules of a two-player duel. It never reads or prints anything, so the
@@ -21,17 +28,20 @@ public class Duel {
     private final Player second;
     private final Queue<Question> firstQueue;    // questions the first player must answer
     private final Queue<Question> secondQueue;
-    private final ScoringRule scoring;
+    private final EventEngine engine;
     private final GameMode mode;
+    private final Random random;
     private boolean firstTurn = true;
 
+    /** A classic-mode duel with real chance. */
     public Duel(Player first, List<Question> forFirst,
-                Player second, List<Question> forSecond, ScoringRule scoring) {
-        this(first, forFirst, second, forSecond, scoring, new ClassicMode());
+                Player second, List<Question> forSecond, RuleBook rules) {
+        this(first, forFirst, second, forSecond, rules, new ClassicMode(), new Random());
     }
 
     public Duel(Player first, List<Question> forFirst,
-                Player second, List<Question> forSecond, ScoringRule scoring, GameMode mode) {
+                Player second, List<Question> forSecond, RuleBook rules,
+                GameMode mode, Random random) {
         if (forFirst.isEmpty() || forFirst.size() != forSecond.size()) {
             throw new IllegalArgumentException("Both players need the same number of questions");
         }
@@ -39,8 +49,10 @@ public class Duel {
         this.second = second;
         this.firstQueue = new ArrayDeque<>(forFirst);
         this.secondQueue = new ArrayDeque<>(forSecond);
-        this.scoring = scoring;
+        this.engine = new EventEngine(rules);
         this.mode = mode;
+        this.random = random;
+        startTurn();
     }
 
     public Player getCurrentPlayer() {
@@ -63,36 +75,48 @@ public class Duel {
     }
 
     /**
-     * The current player answers the current question. The turn passes only
-     * when that question is finished. Bad input throws and changes nothing.
-     * A too slow answer is not even looked at and costs one piece.
+     * The current player answers the current question. The answer becomes an
+     * event, and the engine applies it and then the rules. Bad input throws and
+     * changes nothing. A too slow answer is not even looked at.
      */
     public AnswerResult submit(String input, double seconds) throws InvalidInputException {
         requireRunning();
         Player player = getCurrentPlayer();
         Question question = currentQueue().peek();
+        GameContext context = context(seconds);
+        AnswerResult result;
 
         if (mode.isTooLate(seconds)) {
-            player.recordWrong(1);
-            return AnswerResult.TOO_LATE;
-        }
-
-        boolean correct = question.check(input);
-        if (correct) {
-            player.recordCorrect();
+            result = AnswerResult.TOO_LATE;
+            engine.post(new WrongAnswerEvent(context, 1));
+        } else if (question.check(input)) {
+            result = AnswerResult.CORRECT;
+            engine.post(new CorrectAnswerEvent(context));
         } else {
-            player.recordWrong(question.getWrongPenalty());
+            result = AnswerResult.WRONG;
+            engine.post(new WrongAnswerEvent(context, question.getWrongPenalty()));
         }
-        player.addPoints(scoring.pointsFor(correct, player.getStreak()));
+        if (question.isSolved()) {
+            engine.post(new QuestionSolvedEvent(context, mode));
+        }
+        engine.run();
 
+        if (result == AnswerResult.CORRECT) {
+            player.endDoublePoints();
+        }
         if (question.isFinished()) {
-            if (question.isSolved()) {
-                mode.onQuestionSolved(player);
-            }
             currentQueue().remove();
             firstTurn = !firstTurn;
+            if (!isOver()) {
+                startTurn();
+            }
         }
-        return correct ? AnswerResult.CORRECT : AnswerResult.WRONG;
+        return result;
+    }
+
+    /** What happened since the last call: rules that fired and random events. */
+    public List<String> takeMessages() {
+        return engine.takeLog();
     }
 
     /** The current player uses a bonus on the current question. */
@@ -116,6 +140,16 @@ public class Duel {
             return Optional.of(first.getScore() > second.getScore() ? first : second);
         }
         return Optional.empty();
+    }
+
+    private void startTurn() {
+        engine.post(new TurnStartEvent(context(0), random));
+        engine.run();
+    }
+
+    private GameContext context(double seconds) {
+        Player opponent = firstTurn ? second : first;
+        return new GameContext(getCurrentPlayer(), opponent, currentQueue().peek(), seconds);
     }
 
     private Queue<Question> currentQueue() {
