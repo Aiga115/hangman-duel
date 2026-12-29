@@ -57,6 +57,15 @@ public class MultipleChoiceQuestion extends Question implements Hintable {
         }
     }
 
+    /** The list is unchangeable, so it is safe to hand out. */
+    public List<String> getOptions() {
+        return options;
+    }
+
+    public boolean isTried(int index) {
+        return wrongPicks.contains(index);
+    }
+
     @Override
     public QuestionType getType() {
         return QuestionType.MULTIPLE_CHOICE;

@@ -11,11 +11,13 @@ import hangman.mode.SurvivalMode;
 import hangman.mode.TimedMode;
 import hangman.model.Question;
 import hangman.player.ComputerPlayer;
+import hangman.player.Difficulty;
 import hangman.player.HumanPlayer;
 import hangman.player.Player;
 import hangman.rule.Rule;
 import hangman.rule.RuleBook;
 import hangman.rule.StarterRules;
+import hangman.storage.GameFiles;
 import hangman.storage.QuestionLoader;
 import hangman.storage.RuleLoader;
 
@@ -62,23 +64,21 @@ public class Main {
         run(duel, input);
         printResult(first);
         printResult(second);
-        saveStatistics(files, duel, solo ? List.of(first) : List.of(first, second));
+        System.out.println();
+        files.updateProfiles(solo ? List.of(first) : List.of(first, second),
+                duel.getWinner().orElse(null));
     }
 
     private static ComputerPlayer readComputer(ConsoleInput input, GameMode mode) {
         int level = input.readNumber("Computer: 1 easy, 2 medium, 3 hard: ", 1, 3);
-        double skill = switch (level) {
-            case 1 -> 0.3;
-            case 2 -> 0.6;
-            default -> 0.85;
-        };
-        return new ComputerPlayer(mode.getMaxWrong(), skill, new Random());
+        Difficulty difficulty = Difficulty.values()[level - 1];
+        return new ComputerPlayer(mode.getMaxWrong(), difficulty.getSkill(), new Random());
     }
 
     /** Random questions from the pack that comes with the game. */
     private static List<Question> computerQuestions(ConsoleFiles files, int count) {
         List<Question> pack = new ArrayList<>(
-                files.load(new QuestionLoader(), Path.of("packs", "general.txt")));
+                files.load(new QuestionLoader(), GameFiles.STARTER_PACK));
         Collections.shuffle(pack);
         return pack.subList(0, Math.min(count, pack.size()));
     }
@@ -94,7 +94,7 @@ public class Main {
             if (name == null) {
                 continue;
             }
-            List<Question> pack = files.load(loader, packFile(name));
+            List<Question> pack = files.load(loader, GameFiles.pack(name));
             if (pack.size() >= count) {
                 return pack.subList(0, count);
             }
@@ -105,27 +105,10 @@ public class Main {
                 author, guesser, count);
         String name = files.askName("Save these as a pack? Name (Enter to skip): ");
         if (name != null) {
-            files.save(loader, packFile(name), questions);
+            files.save(loader, GameFiles.pack(name), questions);
         }
         System.out.println("\n".repeat(50));     // scroll the answers out of sight
         return questions;
-    }
-
-    private static Path packFile(String name) {
-        return Path.of("packs", name + ".txt");
-    }
-
-    private static void saveStatistics(ConsoleFiles files, Duel duel, List<Player> humans) {
-        List<String> names = new ArrayList<>();
-        List<Boolean> won = new ArrayList<>();
-        List<Integer> scores = new ArrayList<>();
-        for (Player player : humans) {
-            names.add(player.getName());
-            won.add(duel.getWinner().orElse(null) == player);
-            scores.add(player.getScore());
-        }
-        System.out.println();
-        files.updateProfiles(names, won, scores);
     }
 
     private static GameMode readMode(ConsoleInput input) {
@@ -149,7 +132,7 @@ public class Main {
         if (start == 4) {
             String name = files.askName("Rules name: ");
             if (name != null) {
-                files.load(loader, ruleFile(name)).forEach(book::add);
+                files.load(loader, GameFiles.rules(name)).forEach(book::add);
             }
         }
 
@@ -162,7 +145,7 @@ public class Main {
             if (input.readNumber("Make a new rule? 1 yes, 2 no: ", 1, 2) == 2) {
                 String name = files.askName("Save these rules? Name (Enter to skip): ");
                 if (name != null) {
-                    files.save(loader, ruleFile(name), book.getRules());
+                    files.save(loader, GameFiles.rules(name), book.getRules());
                 }
                 return book;
             }
@@ -172,10 +155,6 @@ public class Main {
                 System.out.println(e.getMessage() + ". The rule was not added.");
             }
         }
-    }
-
-    private static Path ruleFile(String name) {
-        return Path.of("data", "rules", name + ".txt");
     }
 
     private static Player readPlayer(ConsoleInput input, int number, GameMode mode) {
