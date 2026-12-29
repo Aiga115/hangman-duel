@@ -2,8 +2,11 @@ package hangman.model;
 
 import hangman.exceptions.InvalidInputException;
 
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Random;
 import java.util.Set;
 
 public class WordQuestion extends Question implements Hintable {
@@ -45,6 +48,25 @@ public class WordQuestion extends Question implements Hintable {
     @Override
     public QuestionType getType() {
         return QuestionType.WORD;
+    }
+
+    @Override
+    public String guess(boolean knows, Random random) {
+        List<Character> untried = new ArrayList<>();
+        for (char c = 'a'; c <= 'z'; c++) {
+            if (!guessed.contains(c)) {
+                untried.add(c);
+            }
+        }
+        if ((knows || untried.isEmpty()) && !hiddenLetters().isEmpty()) {
+            return String.valueOf(hiddenLetters().iterator().next());
+        }
+        return String.valueOf(untried.get(random.nextInt(untried.size())));
+    }
+
+    @Override
+    public List<String> toFields() {
+        return List.of("WORD", getText(), getAnswer());
     }
 
     @Override

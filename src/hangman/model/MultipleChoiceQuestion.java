@@ -2,8 +2,10 @@ package hangman.model;
 
 import hangman.exceptions.InvalidInputException;
 
+import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Random;
 import java.util.Set;
 
 /** Several options labelled A, B, C...; a wrong option cannot be picked again. */
@@ -25,8 +27,8 @@ public class MultipleChoiceQuestion extends Question implements Hintable {
             throw new IllegalArgumentException("Give between 2 and 26 options");
         }
         for (String option : options) {
-            if (option == null || option.isBlank()) {
-                throw new IllegalArgumentException("Options must not be empty");
+            if (option == null || option.isBlank() || option.contains("|")) {
+                throw new IllegalArgumentException("Options must not be empty or contain |");
             }
         }
         if (correctIndex < 0 || correctIndex >= options.size()) {
@@ -58,6 +60,29 @@ public class MultipleChoiceQuestion extends Question implements Hintable {
     @Override
     public QuestionType getType() {
         return QuestionType.MULTIPLE_CHOICE;
+    }
+
+    @Override
+    public String guess(boolean knows, Random random) {
+        int index = correctIndex;
+        if (!knows) {
+            List<Integer> open = new ArrayList<>();
+            for (int i = 0; i < options.size(); i++) {
+                if (!wrongPicks.contains(i)) {
+                    open.add(i);
+                }
+            }
+            index = open.get(random.nextInt(open.size()));
+        }
+        return String.valueOf((char) ('A' + index));
+    }
+
+    @Override
+    public List<String> toFields() {
+        List<String> fields = new ArrayList<>(
+                List.of("CHOICE", getText(), String.valueOf(correctIndex)));
+        fields.addAll(options);
+        return fields;
     }
 
     @Override

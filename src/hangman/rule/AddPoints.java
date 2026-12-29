@@ -17,4 +17,9 @@ public class AddPoints extends AmountAction {
     public String describe() {
         return "add " + getAmount() + " points";
     }
+
+    @Override
+    public String toCode() {
+        return "ADD_POINTS " + getAmount();
+    }
 }

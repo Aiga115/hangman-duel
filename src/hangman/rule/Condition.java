@@ -5,4 +5,7 @@ public interface Condition {
     boolean test(GameContext context);
 
     String describe();
+
+    /** The short form written in a rules file. */
+    String toCode();
 }

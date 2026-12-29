@@ -15,4 +15,9 @@ public class RevealHint implements Action {
     public String describe() {
         return "give a hint";
     }
+
+    @Override
+    public String toCode() {
+        return "HINT";
+    }
 }

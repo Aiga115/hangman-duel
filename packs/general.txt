@@ -1,0 +1,8 @@
+WORD|The language this game is written in|java
+WORD|The capital of Italy|rome
+WORD|A class that cannot be created with new is called|abstract
+CHOICE|Which keyword is used to implement an interface?|1|extends|implements|uses|inherits
+CHOICE|Which of these is not a primitive type in Java?|2|int|boolean|String|char
+CHOICE|How many sides has a hexagon?|2|4|5|6|8
+TF|A Java class can extend two classes.|false
+TF|An interface can be implemented by many classes.|true

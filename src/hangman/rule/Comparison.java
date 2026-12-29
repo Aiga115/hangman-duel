@@ -21,4 +21,9 @@ public class Comparison implements Condition {
     public String describe() {
         return fact.getLabel() + " " + operator.getSymbol() + " " + value;
     }
+
+    @Override
+    public String toCode() {
+        return "COMPARE " + fact.name() + " " + operator.name() + " " + value;
+    }
 }

@@ -17,4 +17,9 @@ public class Not implements Condition {
     public String describe() {
         return "NOT " + inner.describe();
     }
+
+    @Override
+    public String toCode() {
+        return "NOT " + inner.toCode();
+    }
 }

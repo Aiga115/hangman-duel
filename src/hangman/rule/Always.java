@@ -11,4 +11,9 @@ public class Always implements Condition {
     public String describe() {
         return "always";
     }
+
+    @Override
+    public String toCode() {
+        return "ALWAYS";
+    }
 }

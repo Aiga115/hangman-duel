@@ -2,6 +2,9 @@ package hangman.model;
 
 import hangman.exceptions.InvalidInputException;
 
+import java.util.List;
+import java.util.Random;
+
 /** One attempt only, so a wrong answer costs two pieces. */
 public class TrueFalseQuestion extends Question {
     private final boolean correct;
@@ -16,6 +19,17 @@ public class TrueFalseQuestion extends Question {
     @Override
     public QuestionType getType() {
         return QuestionType.TRUE_FALSE;
+    }
+
+    @Override
+    public String guess(boolean knows, Random random) {
+        boolean value = knows ? correct : random.nextBoolean();
+        return value ? "t" : "f";
+    }
+
+    @Override
+    public List<String> toFields() {
+        return List.of("TF", getText(), String.valueOf(correct));
     }
 
     @Override

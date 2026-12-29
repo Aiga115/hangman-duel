@@ -19,4 +19,9 @@ public class QuestionTypeIs implements Condition {
     public String describe() {
         return "question is " + type.name().toLowerCase().replace('_', ' ');
     }
+
+    @Override
+    public String toCode() {
+        return "TYPE " + type.name();
+    }
 }
