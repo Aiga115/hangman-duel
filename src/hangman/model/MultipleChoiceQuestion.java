@@ -7,7 +7,7 @@ import java.util.List;
 import java.util.Set;
 
 /** Several options labelled A, B, C...; a wrong option cannot be picked again. */
-public class MultipleChoiceQuestion extends Question {
+public class MultipleChoiceQuestion extends Question implements Hintable {
     private final List<String> options;
     private final int correctIndex;
     private final Set<Integer> wrongPicks = new LinkedHashSet<>();
@@ -33,6 +33,26 @@ public class MultipleChoiceQuestion extends Question {
             throw new IllegalArgumentException("No option at position " + correctIndex);
         }
         return options.get(correctIndex);
+    }
+
+    /** Only if at least three options are still open, so a real choice remains. */
+    @Override
+    public boolean canHint() {
+        return !solved && options.size() - wrongPicks.size() > 2;
+    }
+
+    /** Crosses out the first wrong option that is still open. */
+    @Override
+    public void giveHint() {
+        if (!canHint()) {
+            return;
+        }
+        for (int i = 0; i < options.size(); i++) {
+            if (i != correctIndex && !wrongPicks.contains(i)) {
+                wrongPicks.add(i);
+                return;
+            }
+        }
     }
 
     @Override
