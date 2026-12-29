@@ -18,10 +18,15 @@ public class HangmanState {
         this.maxWrong = maxWrong;
     }
 
-    public void addWrong() {
-        if (!isDefeated()) {
-            wrongCount++;
+    public void addWrong() {           // overloaded: one piece
+        addWrong(1);
+    }
+
+    public void addWrong(int pieces) { // overloaded: several pieces
+        if (pieces <= 0) {
+            throw new IllegalArgumentException("pieces must be positive");
         }
+        wrongCount = Math.min(wrongCount + pieces, maxWrong);
     }
 
     public boolean isDefeated() {

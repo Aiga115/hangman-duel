@@ -19,6 +19,16 @@ public class WordQuestion extends Question {
     }
 
     @Override
+    public String getDisplayText() {
+        return getMaskedAnswer();
+    }
+
+    @Override
+    public String getInputPrompt() {
+        return "Guess a letter: ";
+    }
+
+    @Override
     public boolean isValidInput(String input) {
         return input != null
                 && input.trim().length() == 1

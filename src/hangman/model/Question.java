@@ -3,11 +3,10 @@ package hangman.model;
 import hangman.exceptions.InvalidInputException;
 
 /**
-    Common ancestor of every question type. It stores what all questions share
-    and forces each subclass to define its own validation
-    and checking rules.
-*/
-
+ * Common ancestor of every question type. It stores what all questions share
+ * (text and answer) and forces each subclass to define its own validation
+ * and checking rules.
+ */
 public abstract class Question {
     private final String text;
     private final String answer;
@@ -22,14 +21,38 @@ public abstract class Question {
         this.text = text.trim();
         this.answer = answer.trim();
     }
+
     public String getText() {
         return text;
     }
+
+    /** Visible only to subclasses: the player must never read the answer directly. */
     protected String getAnswer() {
         return answer;
     }
 
+    /** What the player sees under the question text. */
+    public abstract String getDisplayText();
+
+    /** What to ask the player to type. */
+    public abstract String getInputPrompt();
+
+    /** Is this input acceptable for this kind of question? */
     public abstract boolean isValidInput(String input);
+
+    /** Is the input correct? Throws if the input is not acceptable. */
     public abstract boolean check(String input) throws InvalidInputException;
+
+    /** Has the player fully answered the question? */
     public abstract boolean isSolved();
+
+    /** Can the player still answer? By default a question stays open until solved. */
+    public boolean isFinished() {
+        return isSolved();
+    }
+
+    /** Hangman pieces added by one wrong answer. A subclass may override it. */
+    public int getWrongPenalty() {
+        return 1;
+    }
 }
