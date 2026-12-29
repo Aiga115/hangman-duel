@@ -2,6 +2,7 @@ package hangman.app;
 
 import hangman.exceptions.InvalidInputException;
 import hangman.bonus.Bonus;
+import hangman.exceptions.InvalidRuleException;
 import hangman.game.AnswerResult;
 import hangman.game.Duel;
 import hangman.mode.ClassicMode;
@@ -11,15 +12,15 @@ import hangman.mode.TimedMode;
 import hangman.model.Question;
 import hangman.player.HumanPlayer;
 import hangman.player.Player;
-import hangman.scoring.ClassicScoring;
-import hangman.scoring.ScoringRule;
-import hangman.scoring.StreakScoring;
-
+import hangman.rule.Rule;
+import hangman.rule.RuleBook;
+import hangman.rule.StarterRules;
 import java.util.List;
 import java.util.NoSuchElementException;
+import java.util.Random;
 import java.util.Scanner;
 
-/** Stage 4: two-player duel with game modes and bonuses, in the console. */
+/** Stage 5: two-player duel with player-made rules, in the console. */
 public class Main {
     public static void main(String[] args) {
         try (Scanner scanner = new Scanner(System.in)) {
@@ -35,15 +36,13 @@ public class Main {
         Player first = readPlayer(input, 1, mode);
         Player second = readPlayer(input, 2, mode);
         int count = input.readNumber("Questions for each player (1-5): ", 1, 5);
-        ScoringRule scoring = input.readNumber("Scoring: 1 classic, 2 streak: ", 1, 2) == 1
-                ? new ClassicScoring()
-                : new StreakScoring();
+        RuleBook rules = readRules(input);
 
         ConsoleQuestionWriter writer = new ConsoleQuestionWriter(input);
         List<Question> forSecond = writeFor(writer, input, first, second, count);
         List<Question> forFirst = writeFor(writer, input, second, first, count);
 
-        run(new Duel(first, forFirst, second, forSecond, scoring, mode), input);
+        run(new Duel(first, forFirst, second, forSecond, rules, mode, new Random()), input);
         printResult(first);
         printResult(second);
     }
@@ -54,6 +53,33 @@ public class Main {
             System.out.println((i + 1) + ") " + modes.get(i).getDescription());
         }
         return modes.get(input.readNumber("Game mode: ", 1, modes.size()) - 1);
+    }
+
+    private static RuleBook readRules(ConsoleInput input) {
+        System.out.println();
+        int start = input.readNumber(
+                "Start with rules: 1 classic, 2 streak, 3 none: ", 1, 3);
+        RuleBook book = switch (start) {
+            case 1 -> StarterRules.classic();
+            case 2 -> StarterRules.streak();
+            default -> new RuleBook();
+        };
+
+        ConsoleRuleBuilder builder = new ConsoleRuleBuilder(input);
+        while (true) {
+            System.out.println();
+            for (Rule rule : book.getRules()) {
+                System.out.println("- " + rule.describe());
+            }
+            if (input.readNumber("Make a new rule? 1 yes, 2 no: ", 1, 2) == 2) {
+                return book;
+            }
+            try {
+                book.add(builder.buildRule());
+            } catch (InvalidRuleException e) {
+                System.out.println(e.getMessage() + ". The rule was not added.");
+            }
+        }
     }
 
     private static Player readPlayer(ConsoleInput input, int number, GameMode mode) {
@@ -80,6 +106,7 @@ public class Main {
     private static void run(Duel duel, ConsoleInput input) {
         Question shown = null;
         while (!duel.isOver()) {
+            duel.takeMessages().forEach(System.out::println);
             Player player = duel.getCurrentPlayer();
             Question question = duel.getCurrentQuestion();
             if (question != shown) {             // a new question starts
@@ -115,6 +142,7 @@ public class Main {
             }
         }
 
+        duel.takeMessages().forEach(System.out::println);
         System.out.println();
         System.out.println(duel.getWinner()
                 .map(winner -> winner.getName() + " wins!")

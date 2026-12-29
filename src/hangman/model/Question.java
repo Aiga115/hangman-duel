@@ -31,6 +31,8 @@ public abstract class Question {
         return answer;
     }
 
+    public abstract QuestionType getType();
+
     /** What the player sees under the question text. */
     public abstract String getDisplayText();
 

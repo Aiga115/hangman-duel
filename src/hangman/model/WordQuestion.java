@@ -43,6 +43,11 @@ public class WordQuestion extends Question implements Hintable {
     }
 
     @Override
+    public QuestionType getType() {
+        return QuestionType.WORD;
+    }
+
+    @Override
     public String getDisplayText() {
         return getMaskedAnswer();
     }

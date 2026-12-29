@@ -56,6 +56,11 @@ public class MultipleChoiceQuestion extends Question implements Hintable {
     }
 
     @Override
+    public QuestionType getType() {
+        return QuestionType.MULTIPLE_CHOICE;
+    }
+
+    @Override
     public String getDisplayText() {
         StringBuilder sb = new StringBuilder();
         for (int i = 0; i < options.size(); i++) {

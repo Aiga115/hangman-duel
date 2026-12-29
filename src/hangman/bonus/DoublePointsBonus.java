@@ -3,7 +3,7 @@ package hangman.bonus;
 import hangman.model.Question;
 import hangman.player.Player;
 
-/** The next points won count twice. */
+/** All points won for the next right answer count twice. */
 public class DoublePointsBonus extends Bonus {
     public DoublePointsBonus() {
         super("Double points on your next right answer");

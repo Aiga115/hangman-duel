@@ -31,8 +31,12 @@ public interface Player {
     /** Takes pieces off the hangman drawing. */
     void heal(int pieces);
 
-    /** The next points this player wins are doubled. */
+    /** Points won are doubled until the next right answer is finished. */
     void doubleNextPoints();
+
+    void endDoublePoints();
+
+    void addBonus(Bonus bonus);
 
     /** The bonuses not used yet. */
     List<Bonus> getBonuses();

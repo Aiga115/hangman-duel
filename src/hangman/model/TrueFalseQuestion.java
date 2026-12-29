@@ -14,6 +14,11 @@ public class TrueFalseQuestion extends Question {
     }
 
     @Override
+    public QuestionType getType() {
+        return QuestionType.TRUE_FALSE;
+    }
+
+    @Override
     public String getDisplayText() {
         return "True or false?";
     }
