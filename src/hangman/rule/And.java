@@ -19,4 +19,9 @@ public class And implements Condition {
     public String describe() {
         return "(" + left.describe() + " AND " + right.describe() + ")";
     }
+
+    @Override
+    public String toCode() {
+        return "AND " + left.toCode() + " " + right.toCode();
+    }
 }

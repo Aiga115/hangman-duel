@@ -19,4 +19,9 @@ public class Or implements Condition {
     public String describe() {
         return "(" + left.describe() + " OR " + right.describe() + ")";
     }
+
+    @Override
+    public String toCode() {
+        return "OR " + left.toCode() + " " + right.toCode();
+    }
 }

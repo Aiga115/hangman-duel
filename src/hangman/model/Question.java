@@ -2,6 +2,9 @@ package hangman.model;
 
 import hangman.exceptions.InvalidInputException;
 
+import java.util.List;
+import java.util.Random;
+
 /**
  * Common ancestor of every question type. It stores what all questions share
  * (text and answer) and forces each subclass to define its own validation
@@ -18,6 +21,9 @@ public abstract class Question {
         if (answer == null || answer.isBlank()) {
             throw new IllegalArgumentException("Answer must not be empty");
         }
+        if (text.contains("|") || answer.contains("|")) {
+            throw new IllegalArgumentException("The character | is not allowed");
+        }
         this.text = text.trim();
         this.answer = answer.trim();
     }
@@ -32,6 +38,15 @@ public abstract class Question {
     }
 
     public abstract QuestionType getType();
+
+    /**
+     * An input a computer player would give. If it knows the answer it gives a
+     * right one, otherwise a random one. The answer itself is never handed out.
+     */
+    public abstract String guess(boolean knows, Random random);
+
+    /** The parts of this question, in the order they are saved in a pack. */
+    public abstract List<String> toFields();
 
     /** What the player sees under the question text. */
     public abstract String getDisplayText();

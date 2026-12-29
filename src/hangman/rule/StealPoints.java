@@ -19,4 +19,9 @@ public class StealPoints extends AmountAction {
     public String describe() {
         return "steal " + getAmount() + " points from the opponent";
     }
+
+    @Override
+    public String toCode() {
+        return "STEAL_POINTS " + getAmount();
+    }
 }

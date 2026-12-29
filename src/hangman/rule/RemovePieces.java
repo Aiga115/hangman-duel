@@ -17,4 +17,9 @@ public class RemovePieces extends AmountAction {
     public String describe() {
         return "remove " + getAmount() + " hangman piece(s)";
     }
+
+    @Override
+    public String toCode() {
+        return "REMOVE_PIECES " + getAmount();
+    }
 }

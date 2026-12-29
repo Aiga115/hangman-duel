@@ -17,4 +17,9 @@ public class LosePoints extends AmountAction {
     public String describe() {
         return "lose " + getAmount() + " points";
     }
+
+    @Override
+    public String toCode() {
+        return "LOSE_POINTS " + getAmount();
+    }
 }

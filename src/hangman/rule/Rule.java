@@ -20,6 +20,18 @@ public class Rule {
         this.actions = List.copyOf(actions);
     }
 
+    public Trigger getTrigger() {
+        return trigger;
+    }
+
+    public Condition getCondition() {
+        return condition;
+    }
+
+    public List<Action> getActions() {
+        return actions;
+    }
+
     public boolean appliesTo(Trigger happened, GameContext context) {
         return trigger == happened && condition.test(context);
     }

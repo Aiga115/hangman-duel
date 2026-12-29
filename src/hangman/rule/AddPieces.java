@@ -17,4 +17,9 @@ public class AddPieces extends AmountAction {
     public String describe() {
         return "add " + getAmount() + " hangman piece(s)";
     }
+
+    @Override
+    public String toCode() {
+        return "ADD_PIECES " + getAmount();
+    }
 }
