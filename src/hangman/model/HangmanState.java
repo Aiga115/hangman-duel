@@ -29,6 +29,14 @@ public class HangmanState {
         wrongCount = Math.min(wrongCount + pieces, maxWrong);
     }
 
+    /** Takes pieces off the drawing; never goes below zero. */
+    public void removeWrong(int pieces) {
+        if (pieces <= 0) {
+            throw new IllegalArgumentException("pieces must be positive");
+        }
+        wrongCount = Math.max(wrongCount - pieces, 0);
+    }
+
     public boolean isDefeated() {
         return wrongCount >= maxWrong;
     }

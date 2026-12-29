@@ -6,7 +6,7 @@ import java.util.Collections;
 import java.util.LinkedHashSet;
 import java.util.Set;
 
-public class WordQuestion extends Question {
+public class WordQuestion extends Question implements Hintable {
     private final Set<Character> guessed = new LinkedHashSet<>();
 
     public WordQuestion(String text, String answer) {
@@ -16,6 +16,30 @@ public class WordQuestion extends Question {
                 throw new IllegalArgumentException("Answer may contain only letters and spaces");
             }
         }
+    }
+
+    /** Only if at least two letters are hidden, so a hint never solves the word. */
+    @Override
+    public boolean canHint() {
+        return hiddenLetters().size() > 1;
+    }
+
+    /** Reveals the first hidden letter. */
+    @Override
+    public void giveHint() {
+        if (canHint()) {
+            guessed.add(hiddenLetters().iterator().next());
+        }
+    }
+
+    private Set<Character> hiddenLetters() {
+        Set<Character> hidden = new LinkedHashSet<>();
+        for (char c : getAnswer().toLowerCase().toCharArray()) {
+            if (c != ' ' && !guessed.contains(c)) {
+                hidden.add(c);
+            }
+        }
+        return hidden;
     }
 
     @Override

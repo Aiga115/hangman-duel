@@ -1,5 +1,10 @@
 package hangman.player;
 
+import hangman.bonus.Bonus;
+import hangman.model.Question;
+
+import java.util.List;
+
 /** What the duel needs from any player, human now and computer later. */
 public interface Player {
     String getName();
@@ -22,4 +27,16 @@ public interface Player {
 
     /** Adds points (may be negative). The score never goes below zero. */
     void addPoints(int points);
+
+    /** Takes pieces off the hangman drawing. */
+    void heal(int pieces);
+
+    /** The next points this player wins are doubled. */
+    void doubleNextPoints();
+
+    /** The bonuses not used yet. */
+    List<Bonus> getBonuses();
+
+    /** Uses the bonus at this position. Returns false if it does not fit the question. */
+    boolean useBonus(int index, Question question);
 }

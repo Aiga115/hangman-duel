@@ -1,7 +1,13 @@
 package hangman.app;
 
 import hangman.exceptions.InvalidInputException;
+import hangman.bonus.Bonus;
+import hangman.game.AnswerResult;
 import hangman.game.Duel;
+import hangman.mode.ClassicMode;
+import hangman.mode.GameMode;
+import hangman.mode.SurvivalMode;
+import hangman.mode.TimedMode;
 import hangman.model.Question;
 import hangman.player.HumanPlayer;
 import hangman.player.Player;
@@ -13,7 +19,7 @@ import java.util.List;
 import java.util.NoSuchElementException;
 import java.util.Scanner;
 
-/** Stage 3: two-player duel in the console. */
+/** Stage 4: two-player duel with game modes and bonuses, in the console. */
 public class Main {
     public static void main(String[] args) {
         try (Scanner scanner = new Scanner(System.in)) {
@@ -25,8 +31,9 @@ public class Main {
     }
 
     private static void play(ConsoleInput input) {
-        Player first = readPlayer(input, 1);
-        Player second = readPlayer(input, 2);
+        GameMode mode = readMode(input);
+        Player first = readPlayer(input, 1, mode);
+        Player second = readPlayer(input, 2, mode);
         int count = input.readNumber("Questions for each player (1-5): ", 1, 5);
         ScoringRule scoring = input.readNumber("Scoring: 1 classic, 2 streak: ", 1, 2) == 1
                 ? new ClassicScoring()
@@ -36,15 +43,24 @@ public class Main {
         List<Question> forSecond = writeFor(writer, input, first, second, count);
         List<Question> forFirst = writeFor(writer, input, second, first, count);
 
-        run(new Duel(first, forFirst, second, forSecond, scoring), input);
+        run(new Duel(first, forFirst, second, forSecond, scoring, mode), input);
         printResult(first);
         printResult(second);
     }
 
-    private static Player readPlayer(ConsoleInput input, int number) {
+    private static GameMode readMode(ConsoleInput input) {
+        List<GameMode> modes = List.of(new ClassicMode(), new TimedMode(), new SurvivalMode());
+        for (int i = 0; i < modes.size(); i++) {
+            System.out.println((i + 1) + ") " + modes.get(i).getDescription());
+        }
+        return modes.get(input.readNumber("Game mode: ", 1, modes.size()) - 1);
+    }
+
+    private static Player readPlayer(ConsoleInput input, int number, GameMode mode) {
         while (true) {
             try {
-                return new HumanPlayer(input.readLine("Name of player " + number + ": "));
+                return new HumanPlayer(input.readLine("Name of player " + number + ": "),
+                        mode.getMaxWrong());
             } catch (IllegalArgumentException e) {
                 System.out.println(e.getMessage());
             }
@@ -76,9 +92,24 @@ public class Main {
             System.out.println(question.getDisplayText());
             System.out.println("Pieces: " + player.getWrongCount() + "/" + player.getMaxWrong()
                     + "   Score: " + player.getScore());
+            if (!player.getBonuses().isEmpty()) {
+                System.out.println("Type ! to use a bonus.");
+            }
             try {
-                boolean correct = duel.submit(input.readLine(question.getInputPrompt()));
-                System.out.println(correct ? "Correct!" : "Wrong!");
+                long start = System.nanoTime();
+                String answer = input.readLine(question.getInputPrompt());
+                double seconds = (System.nanoTime() - start) / 1e9;
+
+                if (answer.equals("!")) {
+                    chooseBonus(duel, player, input);
+                    continue;
+                }
+                AnswerResult result = duel.submit(answer, seconds);
+                System.out.println(switch (result) {
+                    case CORRECT -> "Correct!";
+                    case WRONG -> "Wrong!";
+                    case TOO_LATE -> "Too slow! One piece added.";
+                });
             } catch (InvalidInputException e) {
                 System.out.println(e.getMessage());
             }
@@ -88,6 +119,21 @@ public class Main {
         System.out.println(duel.getWinner()
                 .map(winner -> winner.getName() + " wins!")
                 .orElse("It is a draw."));
+    }
+
+    private static void chooseBonus(Duel duel, Player player, ConsoleInput input) {
+        List<Bonus> bonuses = player.getBonuses();
+        if (bonuses.isEmpty()) {
+            System.out.println("You have no bonuses left.");
+            return;
+        }
+        for (int i = 0; i < bonuses.size(); i++) {
+            System.out.println((i + 1) + ") " + bonuses.get(i).getName());
+        }
+        int choice = input.readNumber("Bonus number (0 to cancel): ", 0, bonuses.size());
+        if (choice > 0 && !duel.useBonus(choice - 1)) {
+            System.out.println("That bonus cannot be used on this question.");
+        }
     }
 
     private static void printResult(Player player) {
